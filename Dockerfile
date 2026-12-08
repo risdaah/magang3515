@@ -1,5 +1,5 @@
 # Use an official PHP runtime as a parent image
-FROM php:7.4-apache
+FROM php:8.2-apache
 
 # Install required packages
 RUN apt-get update && apt-get install -y libpng-dev zip unzip git curl \
