@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Magang BPS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+    <style>
+        :root { --primary-color: #f6abd0; --secondary-color: #F4F7FC; --font-color: #4A4A4A; --border-color: #E0E0E0; --white-color: #FFFFFF; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: var(--secondary-color); display: flex; justify-content: center; align-items: center; height: 100vh; color: var(--font-color); }
+        .form-container { background-color: var(--white-color); padding: 40px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 360px; }
+        .logo { text-align: center; margin-bottom: 30px; }
+        .logo-icon { font-size: 36px; font-weight: bold; color: var(--primary-color); border: 3px solid var(--primary-color); border-radius: 8px; padding: 5px 10px; display: inline-block; margin-right: 10px; }
+        .logo-text { font-size: 28px; font-weight: 600; vertical-align: middle; }
+        .form-group { margin-bottom: 20px; position: relative; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 14px; }
+        .form-group input { width: 100%; padding: 12px 40px 12px 15px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 14px; box-sizing: border-box; transition: border-color 0.2s; }
+        .form-group input:focus { border-color: var(--primary-color); outline: none; }
+        .form-group .input-icon { position: absolute; top: 50%; right: 15px; transform: translateY(25%); color: #aaa; cursor: pointer; }
+        .btn-submit { width: 100%; padding: 12px; background-color: var(--primary-color); color: var(--white-color); border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background-color 0.2s; }
+        .btn-submit:hover { background-color: #f6abd0; }
+        .switch-form-text { text-align: center; margin-top: 20px; font-size: 14px; }
+        .switch-form-text a { color: var(--primary-color); text-decoration: none; font-weight: 600; }
+        #register-form { display: none; }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <div id="login-form">
+            <div class="logo"><span class="logo-icon">⛶</span><span class="logo-text">SIPEMUDA</span></div>
+            <form onsubmit="loginHandler(); return false;">
+                <div class="form-group"><label for="email">Email</label><input type="email" id="email" required><i class="fa-solid fa-user input-icon"></i></div>
+                <div class="form-group"><label for="password">Password</label><input type="password" id="password" required><i class="fa-solid fa-eye input-icon" id="togglePassword"></i></div>
+                <button type="submit" class="btn-submit">Masuk</button>
+            </form>
+            <p class="switch-form-text">Belum punya akun? <a href="#" id="showRegister">Daftar di sini</a></p>
+        </div>
+        <div id="register-form">
+            <div class="logo"><span class="logo-icon">⛶</span><span class="logo-text">SIPEMUDA</span></div>
+            <form onsubmit="registerHandler(); return false;">
+                <div class="form-group"><label for="reg-name">Nama Lengkap</label><input type="text" id="reg-name" required></div>
+                <div class="form-group"><label for="reg-email">Email</label><input type="email" id="reg-email" required></div>
+                <div class="form-group"><label for="reg-password">Password</label><input type="password" id="reg-password" required></div>
+                <button type="submit" class="btn-submit">Daftar</button>
+            </form>
+            <p class="switch-form-text">Sudah punya akun? <a href="#" id="showLogin">Masuk di sini</a></p>
+        </div>
+    </div>
+
+    <script>
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const showRegisterLink = document.getElementById('showRegister');
+    const showLoginLink = document.getElementById('showLogin');
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+
+    function sanitizeInput(str) { const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }; return str.replace(/[&<>"']/g, (m) => map[m]); }
+    function validateEmail(email) { const re = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/; return re.test(String(email).toLowerCase()); }
+
+    showRegisterLink.addEventListener('click', (e) => { e.preventDefault(); loginForm.style.display = 'none'; registerForm.style.display = 'block'; });
+    showLoginLink.addEventListener('click', (e) => { e.preventDefault(); registerForm.style.display = 'none'; loginForm.style.display = 'block'; });
+    togglePassword.addEventListener('click', function() { const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password'; passwordInput.setAttribute('type', type); this.classList.toggle('fa-eye-slash'); });
+
+    function loginHandler() {
+        const emailValue = document.getElementById('email').value;
+        const passwordValue = document.getElementById('password').value;
+        if (!emailValue || !passwordValue) { alert('Email dan Password harus diisi!'); return; }
+        if (!validateEmail(emailValue)) { alert('Format email tidak valid!'); return; }
+        const formData = new FormData();
+        formData.append('email', emailValue);
+        formData.append('password', passwordValue);
+        fetch('api/login.php', { method: 'POST', body: formData })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Login berhasil!');
+                window.location.href = data.role === 'admin' ? 'admin.html' : 'magang.html';
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(error => { console.error('Error:', error); alert('Terjadi masalah saat mencoba login. Pastikan XAMPP berjalan dan struktur folder sudah benar.'); });
+    }
+    function registerHandler() {
+        const regName = document.getElementById('reg-name').value;
+        const regEmail = document.getElementById('reg-email').value;
+        const regPassword = document.getElementById('reg-password').value;
+
+        if (!regName || !regEmail || !regPassword) {
+            alert('Semua kolom harus diisi!');
+            return;
+        }
+
+        // Buat objek FormData untuk mengirim data
+        const formData = new FormData();
+        formData.append('nama_lengkap', regName);
+        formData.append('email', regEmail);
+        formData.append('password', regPassword);
+
+        fetch('api/register.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                // Kembali ke form login setelah sukses
+                showLoginLink.click();
+            } else {
+                alert('Gagal: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Terjadi masalah saat mendaftar. Pastikan server XAMPP berjalan.');
+        });
+    }
+    //function registerHandler() { alert('Pendaftaran berhasil! Silakan masuk.'); showLoginLink.click(); }
+    //document.getElementById('registerButton').addEventListener('click', registerHandler);
+    </script>
+</body>
+</html>

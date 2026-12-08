@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Magang BPS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+    <style>
+        :root { --primary-color: #4A90E2; --secondary-color: #F4F7FC; --font-color: #4A4A4A; --border-color: #E0E0E0; --white-color: #FFFFFF; --danger-color: #D0021B; --success-color: #7ED321; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: var(--secondary-color); display: flex; color: var(--font-color); }
+        .sidebar { width: 240px; background-color: var(--white-color); height: 100vh; padding: 20px 0; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-header { padding: 0 20px 20px; font-size: 24px; font-weight: bold; color: var(--primary-color); }
+        .sidebar-menu { list-style: none; padding: 0; margin: 0; flex-grow: 1; }
+        .sidebar-menu-item { padding: 12px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: 500; }
+        .sidebar-menu-item.active { background-color: var(--primary-color); color: var(--white-color); border-right: 4px solid #357ABD; }
+        .main-content { flex-grow: 1; padding: 20px; display: flex; flex-direction: column; max-height: 100vh; overflow-y: auto; box-sizing: border-box; }
+        .header { display: flex; justify-content: space-between; align-items: center; background-color: var(--white-color); padding: 10px 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .header-title { font-size: 18px; font-weight: bold; }
+        .user-info { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+        .page-container { margin-top: 20px; background-color: var(--white-color); padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 20px; min-width: 900px; }
+        th, td { padding: 12px; border-bottom: 1px solid var(--border-color); font-size: 14px; vertical-align: middle; }
+        thead th { font-weight: bold; background-color: #f9f9f9; text-align: center; }
+        .action-icons i { cursor: pointer; margin: 0 5px; font-size: 16px; }
+        .action-icons .fa-square-check { color: var(--success-color); }
+        .action-icons .fa-magnifying-glass { color: var(--primary-color); }
+        .modal-overlay { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { display:flex; flex-direction: column; background-color: var(--white-color); padding: 0; border-radius: 8px; width: 90%; max-width: 500px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); max-height: 90vh; }
+        .modal-header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .modal-body { padding: 20px; overflow-y: auto; }
+        .modal-footer { padding: 15px 20px; text-align: right; border-top: 1px solid var(--border-color); }
+        .btn-primary { background-color: var(--primary-color); color: var(--white-color); border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; }
+        .btn-secondary { background-color: #f0f0f0; color: #333; border: 1px solid var(--border-color);}
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 14px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 14px; box-sizing: border-box; }
+        .profile-container { display: grid; grid-template-columns: 1fr 2fr; gap: 30px; align-items: start; }
+        .profile-biodata-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 25px; }
+        .profile-biodata-grid p { margin: 8px 0; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">MagangBPS</div>
+        <ul class="sidebar-menu">
+            <li class="sidebar-menu-item active" id="daftar-mhs-menu"><i class="fa-solid fa-users"></i> Daftar Mahasiswa</li>
+            <li class="sidebar-menu-item" id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Logout</li>
+        </ul>
+    </div>
+    <div class="main-content">
+        <header class="header">
+            <h1 class="header-title" id="page-title">Daftar Mahasiswa</h1>
+            <div class="user-info">admin@bps.go.id <i class="fa-solid fa-user-shield"></i></div>
+        </header>
+
+        <div id="daftar-mahasiswa-view">
+            <div class="page-container">
+                <div class="table-wrapper"><table id="mahasiswa-table"><thead><tr><th>No</th><th>Nama Mahasiswa</th><th>NIM</th><th>Universitas</th><th>Status Laporan</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
+            </div>
+        </div>
+        <div id="detail-mahasiswa-view" style="display: none;"></div>
+    </div>
+    <div id="penilaian-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Penilaian Laporan</h3><button class="modal-close">×</button></div>
+            <div class="modal-body">
+                <div class="form-group"><label>Nama Mahasiswa</label><input type="text" id="modal-nama-mhs" readonly></div>
+                <div class="form-group"><label>Versi Laporan</label><input type="text" id="modal-versi-laporan" readonly></div>
+                <div class="form-group"><label for="modal-nilai-laporan">Nilai Laporan (skala 1-100)</label><input type="number" id="modal-nilai-laporan" min="0" max="100"></div>
+                <div class="form-group"><label for="modal-nilai-tugas">Nilai dari Pemberi Tugas (skala 1-100)</label><input type="number" id="modal-nilai-tugas" min="0" max="100"></div>
+                <div class="form-group"><label for="modal-deskripsi-penilaian">Deskripsi / Catatan Revisi</label><textarea id="modal-deskripsi-penilaian" rows="3"></textarea></div>
+            </div>
+            <div class="modal-footer"><button class="btn-secondary modal-cancel">Batal</button><button class="btn-primary" id="simpan-penilaian-btn">Simpan Penilaian</button></div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let mahasiswaData = []; // Data akan diisi dari database
+        const mainView = document.getElementById('daftar-mahasiswa-view');
+        const detailView = document.getElementById('detail-mahasiswa-view');
+        const tableBody = document.querySelector('#mahasiswa-table tbody');
+        const modal = document.getElementById('penilaian-modal');
+        const pageTitle = document.getElementById('page-title');
+        let currentMahasiswaIndex = null;
+
+        function loadMahasiswaData() {
+            fetch('api/get_mahasiswa.php')
+                .then(response => response.json())
+                .then(data => {
+                    mahasiswaData = data;
+                    renderTable();
+                })
+                .catch(error => {
+                    console.error("Error fetching data:", error);
+                    tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Gagal memuat data mahasiswa.</td></tr>`;
+                });
+        }
+
+        function renderTable() {
+            tableBody.innerHTML = '';
+            if (mahasiswaData.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Belum ada data mahasiswa.</td></tr>`;
+                return;
+            }
+            mahasiswaData.forEach((mhs, index) => {
+                const latestReport = mhs.laporanMagang && mhs.laporanMagang.length > 0 ? mhs.laporanMagang[0] : { status: 'belum ada' };
+                const row = tableBody.insertRow();
+                row.dataset.index = index;
+                row.innerHTML = `<td style="text-align:center;">${index + 1}</td><td>${mhs.nama_lengkap}</td><td style="text-align:center;">${mhs.nim}</td><td>${mhs.universitas}</td><td style="text-align:center; text-transform:capitalize;">${latestReport.status}</td><td style="text-align:center;" class="action-icons"><i class="fa-solid fa-square-check" title="Beri Nilai"></i><i class="fa-solid fa-magnifying-glass" title="Lihat Detail"></i></td>`;
+            });
+        }
+
+        function showDetailView(index) {
+            const mhs = mahasiswaData[index];
+            mainView.style.display = 'none';
+            detailView.style.display = 'block';
+            pageTitle.textContent = `Detail Mahasiswa - ${mhs.nama_lengkap}`;
+            const realisasiMap = new Map();
+            (mhs.kegiatanHarian || []).forEach(harian => {
+                const key = `${harian.nama_kegiatan.trim().toLowerCase()}|${harian.satuan.trim().toLowerCase()}`;
+                const current = realisasiMap.get(key) || 0;
+                realisasiMap.set(key, current + (parseInt(harian.volume, 10) || 0));
+            });
+            let kegiatanBulananHTML = '';
+            if (realisasiMap.size > 0) {
+                let count = 0;
+                realisasiMap.forEach((realisasi, key) => { const [nama, satuan] = key.split('|'); kegiatanBulananHTML += `<tr><td style="text-align:center;">${++count}</td><td>${nama}</td><td style="text-align:center;">${satuan}</td><td style="text-align:center;">${realisasi}</td></tr>`; });
+            } else { kegiatanBulananHTML = `<tr><td colspan="4" style="text-align:center;">Belum ada kegiatan harian.</td></tr>`; }
+            detailView.innerHTML = `<button class="btn-primary" id="back-to-list-btn" style="margin-bottom: 20px;"><i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar</button><div class="page-container"><h3>Profil & Biodata</h3><div class="profile-container"><div><p><strong>Nama Lengkap:</strong> ${mhs.nama_lengkap}</p><p><strong>NIM:</strong> ${mhs.nim}</p><p><strong>Universitas:</strong> ${mhs.universitas}</p></div><div><p><strong>Jenis Kelamin:</strong> ${mhs.jenis_kelamin}</p><p><strong>Semester:</strong> ${mhs.semester}</p><p><strong>Periode Magang:</strong> ${mhs.periode_magang}</p></div></div></div><div class="page-container"><h3>Dokumen Pendukung</h3><div class="table-wrapper"><table style="min-width: 600px;"><thead><tr><th>Nama Dokumen</th><th>Deskripsi</th><th>File</th></tr></thead><tbody>${(mhs.dokumenPendukung.length > 0 ? mhs.dokumenPendukung.map(doc => `<tr><td>${doc.nama_dokumen}</td><td>${doc.deskripsi}</td><td><a href="#" onclick="alert('Membuka file ${doc.nama_file}')">${doc.nama_file}</a></td></tr>`).join('') : `<tr><td colspan="3" style="text-align:center;">Tidak ada dokumen.</td></tr>`)}</tbody></table></div></div><div class="page-container"><h3>Ringkasan Kegiatan Bulanan</h3><div class="table-wrapper"><table style="min-width: 600px;"><thead><tr><th>No</th><th>Uraian Kegiatan</th><th>Satuan</th><th>Total Realisasi</th></tr></thead><tbody>${kegiatanBulananHTML}</tbody></table></div></div><div class="page-container"><h3>Riwayat Laporan Final</h3><div class="table-wrapper"><table style="min-width: 600px;"><thead><tr><th>Tanggal Kirim</th><th>Versi</th><th>Nama File</th><th>Status</th><th>Deskripsi</th></tr></thead><tbody>${(mhs.laporanMagang.length > 0 ? mhs.laporanMagang.map(l => `<tr><td>${new Date(l.tanggal_upload).toLocaleDateString('id-ID')}</td><td>${l.versi}</td><td><a href="#" onclick="alert('Membuka file ${l.nama_file}')">${l.nama_file}</a></td><td style="text-transform:capitalize;">${l.status}</td><td>${l.deskripsi_admin || '-'}</td></tr>`).join('') : `<tr><td colspan="5" style="text-align:center;">Belum ada laporan.</td></tr>`)}</tbody></table></div></div>`;
+            document.getElementById('back-to-list-btn').addEventListener('click', showListView);
+        }
+
+        function showListView() {
+            mainView.style.display = 'block';
+            detailView.style.display = 'none';
+            pageTitle.textContent = 'Daftar Mahasiswa';
+        }
+        
+        tableBody.addEventListener('click', (e) => {
+            const row = e.target.closest('tr');
+            if (!row) return;
+            const rowIndex = row.dataset.index;
+            if (e.target.classList.contains('fa-square-check')) { openModal(rowIndex); }
+            if (e.target.classList.contains('fa-magnifying-glass')) { showDetailView(rowIndex); }
+        });
+
+        const openModal = (index) => {
+            currentMahasiswaIndex = index;
+            const mhs = mahasiswaData[index];
+            const latestReport = mhs.laporanMagang && mhs.laporanMagang.length > 0 ? mhs.laporanMagang[0] : {};
+            document.getElementById('modal-nama-mhs').value = mhs.nama_lengkap;
+            document.getElementById('modal-versi-laporan').value = latestReport.versi || 'N/A';
+            document.getElementById('modal-nilai-laporan').value = latestReport.nilai || '';
+            document.getElementById('modal-nilai-tugas').value = mhs.nilai_tugas || '';
+            document.getElementById('modal-deskripsi-penilaian').value = latestReport.deskripsi_admin || '';
+            modal.style.display = 'flex';
+        };
+
+        const closeModal = () => { modal.style.display = 'none'; currentMahasiswaIndex = null; };
+        modal.querySelector('.modal-close').addEventListener('click', closeModal);
+        modal.querySelector('.modal-cancel').addEventListener('click', closeModal);
+        
+        document.getElementById('simpan-penilaian-btn').addEventListener('click', () => {
+            if (currentMahasiswaIndex === null) return;
+            
+            const mhs = mahasiswaData[currentMahasiswaIndex];
+            const latestReport = mhs.laporanMagang && mhs.laporanMagang.length > 0 ? mhs.laporanMagang[0] : null;
+            if (!latestReport) {
+                alert('Mahasiswa ini belum mengumpulkan laporan.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('id_laporan', latestReport.id_laporan);
+            formData.append('id_user', mhs.id_user);
+            formData.append('nilai_laporan', document.getElementById('modal-nilai-laporan').value);
+            formData.append('nilai_tugas', document.getElementById('modal-nilai-tugas').value);
+            formData.append('deskripsi', document.getElementById('modal-deskripsi-penilaian').value);
+
+            fetch('api/update_penilaian.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    closeModal();
+                    loadMahasiswaData(); // Muat ulang data untuk refresh tabel
+                } else {
+                    alert('Gagal: ' + data.message);
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+        
+        document.getElementById('logout-btn').addEventListener('click', () => { window.location.href = 'index.html'; });
+        document.getElementById('daftar-mhs-menu').addEventListener('click', showListView);
+        
+        loadMahasiswaData();
+    });
+    </script>
+</body>
+</html>
