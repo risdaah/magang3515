@@ -12,8 +12,13 @@ ENV APACHE_RUN_GROUP www-data
 # Copy application source code to the container
 COPY . /var/www/html/
 
-# Fix MPM conflict, enable mod_rewrite, and set folder permissions
-RUN rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* \
-    && a2enmod mpm_prefork rewrite \
+# Configure port 80, rewrite module, and uploads directory
+RUN sed -i 's/Listen 80/Listen 0.0.0.0:80/g' /etc/apache2/ports.conf \
+    && a2enmod rewrite \
     && mkdir -p /var/www/html/uploads \
     && chown -R www-data:www-data /var/www/html/uploads
+
+EXPOSE 80
+
+# Clean conflicting MPM modules at container startup before running Apache
+CMD ["sh", "-c", "rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* && a2enmod mpm_prefork && apache2-foreground"]
