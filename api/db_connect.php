@@ -1,6 +1,4 @@
 <?php
-// File: api/db_connect.php
-
 $db_host = getenv('MYSQLHOST') ?: "localhost";
 $db_user = getenv('MYSQLUSER') ?: "root";
 $db_pass = getenv('MYSQLPASSWORD') ?: "";

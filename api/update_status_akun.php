@@ -1,5 +1,6 @@
 <?php
 // File: api/update_status_akun.php
+session_start();
 header('Content-Type: application/json');
 include 'db_connect.php';
 
@@ -7,6 +8,13 @@ $response = [
     'success' => false,
     'message' => 'Terjadi kesalahan yang tidak diketahui.'
 ];
+
+if (!isset($_SESSION['id_user']) || ($_SESSION['role'] ?? '') !== 'admin') {
+    http_response_code(403);
+    $response['message'] = 'Akses ditolak. Hanya Super Admin yang dapat memproses pendaftaran.';
+    echo json_encode($response);
+    exit();
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -24,11 +32,19 @@ if (!isset($data['id_user']) || !isset($data['status_akun'])) {
     exit();
 }
 
-$id_user = $data['id_user'];
+$id_user = (int)$data['id_user'];
 $status_akun = $data['status_akun'];
 $periode_mulai_baru = $data['periode_mulai'] ?? null;
 $periode_selesai_baru = $data['periode_selesai'] ?? null;
 $feedback_admin = $data['feedback_admin'] ?? '';
+$id_pembimbing = !empty($data['id_pembimbing']) ? (int)$data['id_pembimbing'] : null;
+
+if ($status_akun === 'Diterima' && !$id_pembimbing) {
+    http_response_code(400);
+    $response['message'] = 'Pembimbing magang wajib dipilih sebelum menyetujui pendaftaran.';
+    echo json_encode($response);
+    exit();
+}
 
 mysqli_begin_transaction($conn);
 try {
@@ -46,6 +62,7 @@ try {
             $periode_berubah = true;
         }
     }
+
     $sql_update_user = "UPDATE users SET status_akun = ? WHERE id_user = ?";
     $stmt_user = mysqli_prepare($conn, $sql_update_user);
     mysqli_stmt_bind_param($stmt_user, 'si', $status_akun, $id_user);
@@ -53,15 +70,18 @@ try {
         throw new Exception('Gagal memperbarui status akun.');
     }
     mysqli_stmt_close($stmt_user);
+
     $sql_update_biodata = "UPDATE biodata_mahasiswa SET feedback_admin = ?";
     $types = 's';
     $params = [$feedback_admin];
 
     if ($status_akun === 'Diterima' && $periode_mulai_baru && $periode_selesai_baru) {
-        $sql_update_biodata .= ", periode_mulai = ?, periode_selesai = ?";
-        $types .= 'ss';
+        $sql_update_biodata .= ", periode_mulai = ?, periode_selesai = ?, id_pembimbing = ?";
+        $types .= 'ssi';
         $params[] = $periode_mulai_baru;
         $params[] = $periode_selesai_baru;
+        $params[] = $id_pembimbing;
+
         if ($periode_berubah) {
             $sql_update_biodata .= ", periode_diubah_admin = 1, konfirmasi_mahasiswa = 'menunggu'";
         } else {
@@ -75,7 +95,7 @@ try {
 
     $stmt_biodata = mysqli_prepare($conn, $sql_update_biodata);
     mysqli_stmt_bind_param($stmt_biodata, $types, ...$params);
-    
+
     if (!mysqli_stmt_execute($stmt_biodata)) {
         throw new Exception('Gagal memperbarui biodata mahasiswa.');
     }
@@ -83,7 +103,7 @@ try {
 
     mysqli_commit($conn);
     $response['success'] = true;
-    $response['message'] = 'Status pendaftaran mahasiswa berhasil diperbarui!';
+    $response['message'] = 'Status pendaftaran dan pembimbing mahasiswa berhasil diperbarui!';
 
 } catch (Exception $e) {
     mysqli_rollback($conn);

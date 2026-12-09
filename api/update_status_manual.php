@@ -1,18 +1,20 @@
 <?php
 // File: api/update_status_manual.php
-
+session_start();
 include 'db_connect.php';
 header('Content-Type: application/json');
-session_start();
+
 $response = ['success' => false];
-if (!isset($_SESSION['id_user']) || $_SESSION['role'] !== 'admin') {
-    $response['message'] = 'Akses ditolak.';
+if (!isset($_SESSION['id_user']) || ($_SESSION['role'] ?? '') !== 'pembimbing') {
+    http_response_code(403);
+    $response['message'] = 'Akses ditolak. Hanya pembimbing yang dapat memproses presensi manual.';
     echo json_encode($response);
     exit();
 }
 
+$id_pembimbing = (int)$_SESSION['id_user'];
 $data = json_decode(file_get_contents('php://input'), true);
-$id_manual = $data['id_manual'] ?? 0;
+$id_manual = (int)($data['id_manual'] ?? 0);
 $status = $data['status'] ?? '';
 
 if (empty($id_manual) || !in_array($status, ['Menunggu', 'Disetujui', 'Ditolak'])) {
@@ -20,17 +22,21 @@ if (empty($id_manual) || !in_array($status, ['Menunggu', 'Disetujui', 'Ditolak']
     echo json_encode($response);
     exit();
 }
-$sql = "UPDATE presensi_manual SET status = ? WHERE id_manual = ?";
+
+$sql = "UPDATE presensi_manual pm
+        INNER JOIN biodata_mahasiswa b ON pm.id_user = b.id_user
+        SET pm.status = ?
+        WHERE pm.id_manual = ? AND b.id_pembimbing = ?";
 $stmt = mysqli_prepare($conn, $sql);
 
 if ($stmt) {
-    mysqli_stmt_bind_param($stmt, "si", $status, $id_manual);
+    mysqli_stmt_bind_param($stmt, "sii", $status, $id_manual, $id_pembimbing);
     if (mysqli_stmt_execute($stmt)) {
         if (mysqli_stmt_affected_rows($stmt) > 0) {
             $response['success'] = true;
-            $response['message'] = 'Status berhasil diperbarui!';
+            $response['message'] = 'Status presensi manual berhasil diperbarui!';
         } else {
-            $response['message'] = 'Tidak ada perubahan atau data tidak ditemukan.';
+            $response['message'] = 'Tidak ada perubahan atau data bukan milik mahasiswa bimbingan Anda.';
         }
     } else {
         $response['message'] = 'Gagal memperbarui status: ' . mysqli_stmt_error($stmt);

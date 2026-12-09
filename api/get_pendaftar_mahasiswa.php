@@ -1,6 +1,6 @@
 <?php
 // File: api/get_pendaftar_mahasiswa.php
-
+session_start();
 header('Content-Type: application/json');
 include 'db_connect.php';
 
@@ -9,6 +9,13 @@ $response = [
     'message' => 'Terjadi kesalahan.',
     'data' => []
 ];
+
+if (!isset($_SESSION['id_user']) || ($_SESSION['role'] ?? '') !== 'admin') {
+    http_response_code(403);
+    $response['message'] = 'Akses ditolak. Hanya Super Admin yang dapat melihat daftar pendaftar.';
+    echo json_encode($response);
+    exit();
+}
 
 try {
     $sql_users = "
@@ -22,13 +29,16 @@ try {
             b.semester, 
             b.periode_mulai, 
             b.periode_selesai, 
-            b.jenis_kelamin
+            b.jenis_kelamin,
+            b.id_pembimbing,
+            b.feedback_admin
         FROM 
             users u
         LEFT JOIN 
             biodata_mahasiswa b ON u.id_user = b.id_user
         WHERE 
-            u.role = 'mahasiswa' 
+            u.role = 'mahasiswa'
+        ORDER BY FIELD(u.status_akun, 'Diajukan', 'Diterima', 'Ditolak'), u.created_at DESC
     ";
     
     $result_users = mysqli_query($conn, $sql_users);
@@ -56,11 +66,12 @@ try {
     $result_dokumen = mysqli_query($conn, $sql_dokumen);
     if ($result_dokumen) {
         while ($dokumen = mysqli_fetch_assoc($result_dokumen)) {
-             if (isset($pendaftar_data[$dokumen['id_user']])) {
+            if (isset($pendaftar_data[$dokumen['id_user']])) {
                 $pendaftar_data[$dokumen['id_user']]['dokumenPendukung'][] = $dokumen;
             }
         }
     }
+
     $response['success'] = true;
     $response['data'] = array_values($pendaftar_data);
     $response['message'] = 'Data pendaftar berhasil diambil.';
