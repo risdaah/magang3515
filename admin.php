@@ -7,6 +7,11 @@
     $admin_email_display = $_SESSION['email'] ?? 'admin@bps.go.id';
     $admin_nama_display = $_SESSION['nama_lengkap'] ?? 'Administrator BPS';
     $admin_foto_display = $_SESSION['foto_profil'] ?? 'https://placehold.co/32x32/f0f0f0/cccccc?text=AD'; 
+
+    $panduanFile = __DIR__ . '/uploads/panduan/panduan-pengguna.pdf';
+    $panduanAda = file_exists($panduanFile);
+    $panduanUkuranKb = $panduanAda ? round(filesize($panduanFile) / 1024) : 0;
+    $panduanDiperbarui = $panduanAda ? date('d-m-Y H:i', filemtime($panduanFile)) : '-';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -46,7 +51,7 @@
         --transition-main: all 0.25s ease-in-out;
     }
 
-    /* --- [BARU] DEFINISI WARNA DARK MODE --- */
+    /* --- DEFINISI WARNA DARK MODE --- */
     body.dark-mode {
         --background-color: #121212;
         --card-bg: #1E1E1E;
@@ -65,7 +70,8 @@
     body.dark-mode input[type="number"], 
     body.dark-mode input[type="text"], 
     body.dark-mode input[type="date"],
-    body.dark-mode .profile-biodata-grid p {
+    body.dark-mode .profile-biodata-grid p,
+    body.dark-mode .panduan-info-box {
         background-color: #252525;
         color: var(--text-primary);
         border-color: #3f3f3f;
@@ -75,7 +81,7 @@
         background-color: #1a1a1a;
     }
 
-    /* --- [BARU] STYLE UNTUK TOMBOL TOGGLE --- */
+    /* --- STYLE UNTUK TOMBOL TOGGLE --- */
     .theme-switch-wrapper {
         display: flex;
         align-items: center;
@@ -101,7 +107,7 @@
     input:checked + .slider { background: var(--primary-grad); }
     input:checked + .slider:before { transform: translateX(26px); }
 
-    /* --- EFEK AURORA (Sama seperti sebelumnya) --- */
+    /* --- EFEK AURORA --- */
     body::before, body::after {
         content: ''; position: fixed; left: 50%; top: 50%;
         width: 100vmin; height: 100vmin; border-radius: 50%;
@@ -227,7 +233,7 @@
         cursor: pointer; font-size: 14px; font-weight: 600;
         display: inline-flex; align-items: center; justify-content: center;
         gap: 8px; transition: var(--transition-main);
-        font-family: 'Inter', sans-serif;
+        font-family: 'Inter', sans-serif; text-decoration: none;
     }
     .btn-primary {
         background: var(--primary-grad); color: var(--white-color);
@@ -245,6 +251,19 @@
     .btn-secondary:hover {
         border-color: var(--primary-color); color: var(--primary-color);
         transform: translateY(-2px);
+    }
+
+    .panduan-info-box {
+        background: #F9FAFB;
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
     }
 
     /* --- FORM & TABEL --- */
@@ -274,23 +293,24 @@
     }
     tbody tr:hover { background-color: var(--primary-bg); }
     tbody tr:last-child td { border-bottom: none; }
-    /* --- [BARU] PENGATURAN LEBAR KOLOM TABEL --- */
-    #persetujuan-table th:nth-child(1), /* Kolom No */
-    #persetujuan-table th:nth-child(4), /* Kolom Status */
-    #persetujuan-table th:nth-child(5) { /* Kolom Aksi */
+
+    /* --- PENGATURAN LEBAR KOLOM TABEL --- */
+    #persetujuan-table th:nth-child(1),
+    #persetujuan-table th:nth-child(4),
+    #persetujuan-table th:nth-child(5) {
         width: 15%;
     }
 
+    #perizinan-table th:nth-child(1) { width: 5%; }
+    #perizinan-table th:nth-child(3) { width: 12%; }
+    #perizinan-table th:nth-child(6) { width: 12%; }
+    #perizinan-table th:nth-child(7) { width: 15%; }
 
-    #perizinan-table th:nth-child(1) { width: 5%; } /* No */
-    #perizinan-table th:nth-child(3) { width: 12%; } /* Tgl Izin */
-    #perizinan-table th:nth-child(6) { width: 12%; } /* Bukti */
-    #perizinan-table th:nth-child(7) { width: 15%; } /* Status */
+    #manual-admin-table th:nth-child(1) { width: 5%; }
+    #manual-admin-table th:nth-child(3) { width: 12%; }
+    #manual-admin-table th:nth-child(5) { width: 12%; }
+    #manual-admin-table th:nth-child(6) { width: 15%; }
 
-    #manual-admin-table th:nth-child(1) { width: 5%; } /* No */
-    #manual-admin-table th:nth-child(3) { width: 12%; } /* Tanggal */
-    #manual-admin-table th:nth-child(5) { width: 12%; } /* Bukti */
-    #manual-admin-table th:nth-child(6) { width: 15%; } /* Status */
     /* --- STATUS & AKSI --- */
     .status {
         padding: 5px 12px; border-radius: 99px; font-weight: 500;
@@ -386,6 +406,9 @@
             </li>
             <li class="sidebar-menu-item" data-page="manual-mhs">
                 <i class="fa-solid fa-user-shield"></i> Konfirmasi Presensi Manual
+            </li>
+            <li class="sidebar-menu-item" data-page="panduan-pdf">
+                <i class="fa-solid fa-file-pdf"></i> Panduan Pengguna
             </li>
             <li class="sidebar-menu-item" id="logout-btn-admin">
                 <i class="fa-solid fa-right-from-bracket"></i> Logout
@@ -497,6 +520,40 @@
                 </div>
             </div>
         </div>
+        <div id="panduan-pdf-page" class="main-page-content">
+            <div class="page-container">
+                <h2>Panduan Pengguna (PDF)</h2>
+                <p style="color: var(--text-secondary); margin-top: -10px; margin-bottom: 20px;">
+                    Unggah file panduan pengguna berformat PDF agar dapat diunduh langsung dari halaman login utama. Mengunggah file baru akan menggantikan file panduan sebelumnya.
+                </p>
+
+                <div class="panduan-info-box" id="panduan-status-box">
+                    <div>
+                        <strong>Status File Saat Ini:</strong>
+                        <span id="panduan-status-text">
+                            <?php if ($panduanAda): ?>
+                                Tersedia (<?php echo htmlspecialchars($panduanUkuranKb); ?> KB, diperbarui <?php echo htmlspecialchars($panduanDiperbarui); ?>)
+                            <?php else: ?>
+                                Belum ada file panduan yang diunggah.
+                            <?php endif; ?>
+                        </span>
+                    </div>
+                    <a href="download_panduan.php" id="panduan-preview-link" class="btn-secondary" style="<?php echo $panduanAda ? '' : 'display:none;'; ?>">
+                        <i class="fa-solid fa-download"></i> Unduh / Cek PDF
+                    </a>
+                </div>
+
+                <form id="upload-panduan-form" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="panduan-pdf-input">Pilih File PDF (Maksimal 10 MB)</label>
+                        <input type="file" id="panduan-pdf-input" name="panduan_pdf" accept="application/pdf,.pdf" required>
+                    </div>
+                    <button type="submit" class="btn-primary" id="upload-panduan-btn">
+                        <i class="fa-solid fa-upload"></i> Upload Panduan PDF
+                    </button>
+                </form>
+            </div>
+        </div>
         <div id="detail-mahasiswa-page" class="main-page-content"></div>
     </div>
     <div id="modal-container" class="modal-container"></div>
@@ -533,7 +590,7 @@ document.addEventListener('DOMContentLoaded', function() {
             applyTheme('light');
         }
     });            
-    const BASE_PATH = '/WEB/'; 
+    const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515/' : '/'; 
     function showToast(message, type = 'success') {
         const colors = {
             success: 'linear-gradient(135deg, #76E2B3, #10B981)',
@@ -567,6 +624,7 @@ document.addEventListener('DOMContentLoaded', function() {
         'daftar-mhs': { title: 'Daftar Mahasiswa', init: loadMahasiswaData },
         'perizinan-mhs': { title: 'Konfirmasi Perizinan', init: loadPerizinanData },
         'manual-mhs': { title: 'Konfirmasi Presensi Manual', init: loadPresensiManualAdmin },
+        'panduan-pdf': { title: 'Panduan Pengguna', init: null },
         'detail-mahasiswa': { title: 'Detail Mahasiswa', init: null }
     };
     
@@ -651,7 +709,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.success) {
                     pendaftarData = data.data; 
                     renderPersetujuanTable(pendaftarData);
-                    addSortFunctionality('persetujuan-table', pendaftarData, renderPersetujuanTable); // PANGGIL SORT
+                    addSortFunctionality('persetujuan-table', pendaftarData, renderPersetujuanTable);
                 } else {
                     tableBody.innerHTML = `<tr><td colspan="5" class="no-records"><p>${data.message}</p></td></tr>`;
                 }
@@ -687,7 +745,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     window.showPersetujuanDetailModal = function(id_user) {
-        const mhs = pendaftarData.find(p => p.id_user == id_user); // Find by ID for safety
+        const mhs = pendaftarData.find(p => p.id_user == id_user);
         if (!mhs) return;
         const modalContainer = document.getElementById('modal-container');
         const fotoProfil = mhs.foto_profil ? `${BASE_PATH}${mhs.foto_profil}` : 'https://placehold.co/150x150/f0f0f0/cccccc?text=NO+IMAGE';
@@ -817,7 +875,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function loadMahasiswaData() {
         if (!mahasiswaTableBody) return;
         mahasiswaTableBody.innerHTML = `<tr><td colspan="9" style="text-align:center;">Memuat data...</td></tr>`;
-        fetch(`${BASE_PATH}api/get_mahasiswa.php`) 
+        return fetch(`${BASE_PATH}api/get_mahasiswa.php`) 
             .then(res => res.ok ? res.json() : Promise.reject(res))
             .then(data => {
                 if (data.success) {
@@ -1251,9 +1309,57 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
     });
+
+    const uploadPanduanForm = document.getElementById('upload-panduan-form');
+    if (uploadPanduanForm) {
+        uploadPanduanForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('panduan-pdf-input');
+            const submitBtn = document.getElementById('upload-panduan-btn');
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                showToast('Pilih file PDF terlebih dahulu.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('panduan_pdf', fileInput.files[0]);
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengunggah...';
+
+            fetch(`${BASE_PATH}api/upload_panduan.php`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                showToast(data.message, data.success ? 'success' : 'error');
+                if (data.success) {
+                    const statusText = document.getElementById('panduan-status-text');
+                    const previewLink = document.getElementById('panduan-preview-link');
+                    if (statusText) {
+                        statusText.textContent = `Tersedia (${data.size_kb || '-'} KB, diperbarui ${data.updated_at || 'baru saja'})`;
+                    }
+                    if (previewLink) {
+                        previewLink.style.display = 'inline-flex';
+                    }
+                    fileInput.value = '';
+                }
+            })
+            .catch(err => {
+                console.error('Upload panduan error:', err);
+                showToast('Gagal mengunggah file panduan.', 'error');
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Panduan PDF';
+            });
+        });
+    }
         
     document.getElementById('logout-btn-admin').addEventListener('click', () => {
-        if (confirm("Yakin ingin logout?")) window.location.href = 'api/logout.php';
+        if (confirm("Yakin ingin logout?")) window.location.href = `${BASE_PATH}api/logout.php`;
     });
     navigateToPage('persetujuan-mhs');
 

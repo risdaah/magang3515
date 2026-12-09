@@ -5,6 +5,7 @@
         header("Location: " . $redirect_page);
         exit();
     }
+    $panduanTersedia = file_exists(__DIR__ . '/uploads/panduan/panduan-pengguna.pdf');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -43,14 +44,17 @@
         margin: 0;
         background-color: var(--background-color);
         display: flex;
+        flex-direction: column;
         justify-content: center;
         align-items: center;
+        gap: 14px;
         min-height: 100vh;
         color: var(--text-primary);
         padding: 20px;
         box-sizing: border-box;
         position: relative;
-        overflow: hidden; 
+        overflow-x: hidden;
+        overflow-y: auto;
     }
     body::before, body::after {
         content: '';
@@ -130,7 +134,7 @@
 
     /* --- Kontainer Form Utama --- */
     .form-container {
-        background-color: rgba(255, 255, 255, 0.75); /* Sedikit transparan untuk efek glass */
+        background-color: rgba(255, 255, 255, 0.75);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         padding: 40px;
@@ -142,7 +146,6 @@
         animation: fadeIn 0.5s ease-out forwards;
         position: relative;
         overflow: hidden;
- /* Ini penting agar form tidak keluar dari kotak saat transisi */
         transition: height 0.4s ease-in-out;        
     }
 
@@ -183,9 +186,9 @@
 
     .form-group input {
         width: 100%;
-        padding: 12px 15px 12px 45px; /* Padding kiri untuk ikon */
+        padding: 12px 15px 12px 45px;
         border: 1px solid var(--border-color);
-        border-radius: 12px; /* Lebih rounded */
+        border-radius: 12px;
         font-size: 14px;
         box-sizing: border-box;
         transition: all 0.2s ease;
@@ -201,13 +204,11 @@
         background-color: var(--white-color);
     }
 
-    /* --- Ikon di dalam Input (SUDAH DIPERBAIKI) --- */
-/* --- Ikon di dalam Input (SUDAH DIPERBAIKI) --- */
+    /* --- Ikon di dalam Input --- */
     .input-icon {
         position: absolute;
         top: calc(100% - 24px);
         transform: translateY(-50%);
-        
         left: 15px;
         color: #C1C7D0;
         transition: color 0.2s;
@@ -224,12 +225,6 @@
     .form-group input:focus ~ .input-icon,
     .form-group input:not(:placeholder-shown) ~ .input-icon {
         color: var(--primary-color);
-    }
-    
-    .toggle-password {
-        left: auto;
-        right: 15px;
-        cursor: pointer;
     }
 
     .btn-submit {
@@ -251,7 +246,7 @@
     .btn-submit:hover {
         transform: translateY(-3px);
         box-shadow: 0 6px 20px rgba(230, 132, 160, 0.4);
-        background-position: right center; /* Efek gradien bergerak */
+        background-position: right center;
     }
 
     .switch-form-text {
@@ -284,19 +279,59 @@
 
     #register-form {
         opacity: 0;
-        transform: translateX(100%); /* Mulai dari luar layar kanan */
-        pointer-events: none; /* Nonaktifkan interaksi saat tersembunyi */
+        transform: translateX(100%);
+        pointer-events: none;
     }
     #login-form.hide {
         opacity: 0;
-        transform: translateX(-100%); /* Geser ke kiri saat hilang */
+        transform: translateX(-100%);
         pointer-events: none;
     }
 
     #register-form.show {
         opacity: 1;
-        transform: translateX(0); /* Geser ke posisi normal */
+        transform: translateX(0);
         pointer-events: auto;
+    }
+
+    /* --- Tombol Panduan Pengguna --- */
+        .guide-download-btn {
+        position: fixed;
+        top: 20px;
+        right: 24px;
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 16px;
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(230, 132, 160, 0.35);
+        border-radius: 99px;
+        color: var(--text-primary);
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: 0 4px 15px var(--shadow-color);
+        transition: all 0.25s ease;
+    }
+
+    .guide-download-btn i {
+        color: var(--primary-color);
+        font-size: 14px;
+    }
+
+    .guide-download-btn:hover {
+        background: var(--primary-grad);
+        color: var(--white-color);
+        border-color: transparent;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(230, 132, 160, 0.35);
+    }
+
+    .guide-download-btn:hover i {
+        color: var(--white-color);
     }
 </style>
 </head>
@@ -316,9 +351,8 @@
     <div class="form-container">
         <div id="login-form">
             <div class="logo">
-                
                 <h2>SIPEMUDA</h2>
-                <p>Sistem Presensi Magang Unit Data Sidoarjo</p>
+                <p>Sistem Presensi Magang Unit Data Sidoarjo</p>
             </div>
             <form onsubmit="loginHandler(); return false;">
                 <div class="form-group">
@@ -346,12 +380,12 @@
                 <div class="form-group">
                     <label for="reg-name">Nama Lengkap</label>
                     <input type="text" id="reg-name" required placeholder="Masukkan nama lengkap">
-                     <i class="fa-solid fa-user input-icon"></i>
+                    <i class="fa-solid fa-user input-icon"></i>
                 </div>
                 <div class="form-group">
                     <label for="reg-email">Email</label>
                     <input type="email" id="reg-email" required placeholder="contoh@email.com">
-                     <i class="fa-solid fa-envelope input-icon"></i>
+                    <i class="fa-solid fa-envelope input-icon"></i>
                 </div>
                 <div class="form-group">
                     <label for="reg-password">Password</label>
@@ -364,7 +398,15 @@
         </div>
     </div>
 
+<?php if ($panduanTersedia): ?>
+        <a href="download_panduan.php" target="_blank" rel="noopener noreferrer" class="guide-download-btn">
+            <!-- <i class="fa-solid fa-file-pdf"></i> -->
+            <span>Panduan Pengguna</span>
+        </a>
+    <?php endif; ?>
+
     <script>
+        const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515' : '';
         const loginForm = document.getElementById('login-form');
         const registerForm = document.getElementById('register-form');
         const showRegisterLink = document.getElementById('showRegister');
@@ -414,7 +456,7 @@
             const formData = new FormData();
             formData.append('email', emailValue);
             formData.append('password', passwordValue);
-            fetch('api/login.php', { method: 'POST', body: formData })
+            fetch(`${BASE_PATH}/api/login.php`, { method: 'POST', body: formData })
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
@@ -426,7 +468,7 @@
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    alert('Terjadi masalah saat mencoba login. Pastikan XAMPP berjalan dan struktur folder sudah benar.');
+                    alert('Terjadi masalah saat mencoba login. Pastikan server berjalan dan struktur folder sudah benar.');
                 });
         }
         function registerHandler() {
@@ -444,7 +486,7 @@
             formData.append('email', regEmail);
             formData.append('password', regPassword);
 
-            fetch('api/register.php', {
+            fetch(`${BASE_PATH}/api/register.php`, {
                 method: 'POST',
                 body: formData
             })
@@ -459,7 +501,7 @@
             })
             .catch(error => {
                 console.error('Error:', error);
-                alert('Terjadi masalah saat mendaftar. Pastikan server XAMPP berjalan.');
+                alert('Terjadi masalah saat mendaftar. Pastikan server berjalan.');
             });
         }
     </script>
