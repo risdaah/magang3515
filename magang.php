@@ -809,7 +809,7 @@
     <script src="https://npmcdn.com/flatpickr/dist/plugins/monthSelect/index.js"></script>
     <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const BASE_PATH = '/Web';   
+        const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515' : '';   
         const themeToggle = document.getElementById('theme-checkbox');
         const currentTheme = localStorage.getItem('theme');
         function applyTheme(theme) {
