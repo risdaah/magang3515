@@ -20,7 +20,7 @@ $sql = "
         COUNT(b.id_biodata) AS jumlah_mahasiswa
     FROM users u
     LEFT JOIN biodata_mahasiswa b ON u.id_user = b.id_pembimbing
-    WHERE u.role = 'pembimbing'
+    WHERE u.role = 'pembimbing' AND u.status_akun = 'Diterima'
     GROUP BY u.id_user, u.nama_lengkap, u.email, u.status_akun
     ORDER BY u.nama_lengkap ASC
 ";

@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function() {
             showCancelButton: true,
             confirmButtonColor: confirmColor,
             cancelButtonColor: '#6B7280',
-            confirmButtonText: confirmText,
+            confirmText,
             cancelButtonText: 'Batal',
             reverseButtons: true
         });
@@ -312,6 +312,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const formatDate = (d) => { if (!d) return '-'; const [y, m, day] = d.split('-'); return `${day}-${m}-${y}`; };
         const fotoProfil = mhs.foto_profil ? `${BASE_PATH}${mhs.foto_profil}` : 'https://placehold.co/150x150/f0f0f0/cccccc?text=NO+IMAGE';
+        const rekap = mhs.rekapKehadiran || { total_hari_kerja: 0, hadir: 0, izin: 0, tanpa_keterangan: 0, nilai_kehadiran: 0 };
 
         detailMahasiswaView.innerHTML = `
             <button type="button" class="btn-secondary" id="back-to-list-btn" style="margin-bottom:20px;"><i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar</button>
@@ -327,6 +328,37 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p><strong>Periode Mulai:</strong> ${formatDate(mhs.periode_mulai)}</p>
                         <p><strong>Periode Selesai:</strong> ${formatDate(mhs.periode_selesai)}</p>
                     </div>
+                </div>
+            </div>
+            <div class="page-container">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+                    <div>
+                        <h3 style="margin:0;">Penilaian Kehadiran (Otomatis)</h3>
+                        <small style="color:var(--text-secondary);">Dihitung otomatis dari presensi & izin disetujui (hanya tanpa keterangan yang mengurangi nilai).</small>
+                    </div>
+                    <strong>Nilai Kehadiran: <span style="font-size:1.2em; color:var(--primary-color);">${rekap.nilai_kehadiran}</span></strong>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Total Hari Kerja</th>
+                                <th>Hadir (Real-time / Manual)</th>
+                                <th>Izin Disetujui</th>
+                                <th>Tanpa Keterangan</th>
+                                <th>Nilai Akhir (30%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="text-align:center;">${rekap.total_hari_kerja} hari</td>
+                                <td style="text-align:center;">${rekap.hadir} hari</td>
+                                <td style="text-align:center;">${rekap.izin} hari</td>
+                                <td style="text-align:center; color:${rekap.tanpa_keterangan > 0 ? 'var(--danger-color)' : 'inherit'}; font-weight:${rekap.tanpa_keterangan > 0 ? '600' : 'normal'};">${rekap.tanpa_keterangan} hari</td>
+                                <td style="text-align:center; font-weight:700;">${rekap.nilai_kehadiran}</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
             <div class="page-container">

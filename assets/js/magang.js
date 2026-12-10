@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515' : '';
+    // const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515' : '';
+    const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515/' : '/'; 
     const { isDiterimaDanSetuju, butuhKonfirmasi } = window.MAGANG_CONFIG || {
         isDiterimaDanSetuju: false,
         butuhKonfirmasi: false
@@ -382,7 +383,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const injectHTML = () => {
         const berandaPage = document.getElementById('beranda-page');
         if (berandaPage) berandaPage.innerHTML = `
-            <h2 class="welcome-title">Selamat Datang, <span id="beranda-user-name">Mahasiswa</span>!✨</h2>
+            <h2 class="welcome-title">Selamat Datang, <span id="beranda-user-name">Mahasiswa</span>!</h2>
             <div class="shortcut-cards">
                 <a href="#" class="shortcut-card" data-shortcut="presensi">
                     <div class="shortcut-card__icon-wrapper"><i class="fa-solid fa-clock"></i></div>
@@ -580,8 +581,32 @@ document.addEventListener('DOMContentLoaded', function() {
         const mapFrame = document.getElementById('map-frame');
         const alertBox = document.querySelector('#realtime-content .alert-box');
         let todayPresensi = null;
+        let isLocationAllowed = false;
+        let deviceMode = 'unknown';
         
         if (!clockElement || !dateElement || !tandaiButton || !mapFrame || !alertBox) return;
+
+        const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        function syncButtonState() {
+            if (!isLocationAllowed) {
+                tandaiButton.disabled = true;
+                return;
+            }
+            if (todayPresensi && todayPresensi.waktu_pulang !== null) {
+                tandaiButton.innerHTML = '<i class="fa-solid fa-check-double"></i> Sudah Presensi Hari Ini';
+                tandaiButton.dataset.action = 'selesai';
+                tandaiButton.disabled = true;
+            } else if (todayPresensi) {
+                tandaiButton.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i> Tandai Pulang';
+                tandaiButton.dataset.action = 'pulang';
+                tandaiButton.disabled = false;
+            } else {
+                tandaiButton.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Tandai Datang';
+                tandaiButton.dataset.action = 'datang';
+                tandaiButton.disabled = false;
+            }
+        }
 
         function loadAndRenderPresensi() {
             fetch(`${BASE_PATH}/api/get_presensi.php`)
@@ -595,25 +620,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         presensiPagination.currentPage = 1;
                         renderPresensiTable();
                         const today = new Date().toISOString().split('T')[0];
-                        todayPresensi = presensiData.find(p => p.tanggal === today);
-
-                        if (todayPresensi) {
-                            tandaiButton.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i> Tandai Pulang';
-                            tandaiButton.dataset.action = 'pulang';
-                            tandaiButton.disabled = false; 
-                        } else {
-                            tandaiButton.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Tandai Datang';
-                            tandaiButton.dataset.action = 'datang';
-                            tandaiButton.disabled = false; 
-                        }
+                        todayPresensi = presensiData.find(p => p.tanggal === today) || null;
                     } else {
                         presensiData = [];
                         renderPresensiTable();
                         todayPresensi = null;
-                        tandaiButton.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Tandai Datang';
-                        tandaiButton.dataset.action = 'datang';
-                        tandaiButton.disabled = false;
                     }
+                    syncButtonState();
                 })
                 .catch(error => {
                     console.error("Error fetching presensi data:", error);
@@ -699,31 +712,63 @@ document.addEventListener('DOMContentLoaded', function() {
         const officeLon = 112.70390921651996;
         const toleranceDistance = 2.0;
 
-        navigator.geolocation.getCurrentPosition((position) => {
-            const { latitude, longitude } = position.coords;
-            mapFrame.src = `https://maps.google.com/maps?q=${latitude},${longitude}&z=15&output=embed`;
-            const distance = calculateDistance(latitude, longitude, officeLat, officeLon);
-            
-            if (distance > toleranceDistance) {
-                alertBox.style.cssText = "background-color: var(--danger-bg); border-color: var(--danger-color); color: var(--danger-color);";
-                alertBox.innerHTML = `Anda di luar lokasi magang (${distance.toFixed(2)} km)`;
-                tandaiButton.disabled = true;
+        function allowDesktopFallback(reasonText) {
+            deviceMode = 'desktop';
+            isLocationAllowed = true;
+            mapFrame.src = `https://maps.google.com/maps?q=${officeLat},${officeLon}&z=16&output=embed`;
+            alertBox.style.cssText = "background-color: var(--success-bg); border-color: var(--success-color); color: var(--success-color);";
+            alertBox.innerHTML = `<i class="fa-solid fa-desktop"></i> ${reasonText}`;
+            syncButtonState();
+        }
+
+        if (!navigator.geolocation) {
+            if (!isMobileDevice) {
+                allowDesktopFallback('Perangkat PC/Desktop terdeteksi — Presensi diizinkan');
             } else {
-                alertBox.style.cssText = "background-color: var(--success-bg); border-color: var(--success-color); color: var(--success-color);";
-                alertBox.innerHTML = `Anda di dalam lokasi magang (${distance.toFixed(2)} km)`;
-                if (tandaiButton.dataset.action !== 'selesai') {
-                    tandaiButton.disabled = false;
-                }
-                if (todayPresensi && todayPresensi.waktu_pulang !== null) {
-                    tandaiButton.disabled = true;
-                } else {
-                    tandaiButton.disabled = false;
-                }
+                alertBox.innerHTML = `Browser Anda tidak mendukung GPS.`;
+                tandaiButton.disabled = true;
             }
-        }, () => {  
-            alertBox.innerHTML = `Tidak dapat mengakses lokasi Anda. Mohon aktifkan izin lokasi.`;
-            tandaiButton.disabled = true;
-        }, { timeout: 10000 });
+        } else {
+            navigator.geolocation.getCurrentPosition((position) => {
+                const { latitude, longitude, accuracy } = position.coords;
+                const distance = calculateDistance(latitude, longitude, officeLat, officeLon);
+
+                if (isMobileDevice) {
+                    deviceMode = 'mobile_gps';
+                    mapFrame.src = `https://maps.google.com/maps?q=${latitude},${longitude}&z=15&output=embed`;
+                    if (distance > toleranceDistance) {
+                        isLocationAllowed = false;
+                        alertBox.style.cssText = "background-color: var(--danger-bg); border-color: var(--danger-color); color: var(--danger-color);";
+                        alertBox.innerHTML = `Anda di luar lokasi magang (${distance.toFixed(2)} km)`;
+                    } else {
+                        isLocationAllowed = true;
+                        alertBox.style.cssText = "background-color: var(--success-bg); border-color: var(--success-color); color: var(--success-color);";
+                        alertBox.innerHTML = `Anda di dalam lokasi magang (${distance.toFixed(2)} km)`;
+                    }
+                    syncButtonState();
+                } else {
+                    if (distance <= toleranceDistance) {
+                        deviceMode = 'desktop_gps';
+                        isLocationAllowed = true;
+                        mapFrame.src = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed`;
+                        alertBox.style.cssText = "background-color: var(--success-bg); border-color: var(--success-color); color: var(--success-color);";
+                        alertBox.innerHTML = `Anda di dalam lokasi magang (${distance.toFixed(2)} km)`;
+                        syncButtonState();
+                    } else {
+                        allowDesktopFallback(`Perangkat PC/Desktop terdeteksi (akurasi IP ±${Math.round(accuracy)}m) — Presensi diizinkan`);
+                    }
+                }
+            }, () => {  
+                if (!isMobileDevice) {
+                    allowDesktopFallback('Perangkat PC/Desktop terdeteksi — Presensi diizinkan');
+                } else {
+                    isLocationAllowed = false;
+                    alertBox.style.cssText = "background-color: var(--danger-bg); border-color: var(--danger-color); color: var(--danger-color);";
+                    alertBox.innerHTML = `Tidak dapat mengakses lokasi GPS Anda. Mohon aktifkan izin lokasi di HP.`;
+                    syncButtonState();
+                }
+            }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+        }
 
         tandaiButton.addEventListener('click', function() {
             const action = this.dataset.action;
@@ -734,6 +779,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const now = new Date();
             const timeString = now.toLocaleTimeString('it-IT', { hour12: false });
             const formData = new FormData();
+            formData.append('device_mode', deviceMode);
 
             if (action === 'datang') {
                 const hours = now.getHours();

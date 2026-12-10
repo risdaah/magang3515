@@ -63,9 +63,17 @@
         <div id="register-form">
             <div class="logo">
                 <h2>Buat Akun Baru</h2>
-                <p>Daftar untuk memulai magang Anda</p>
+                <p>Pilih peran Anda untuk mendaftar</p>
             </div>
             <form onsubmit="registerHandler(); return false;">
+                <div class="form-group">
+                    <label for="reg-role">Daftar Sebagai</label>
+                    <select id="reg-role" required>
+                        <option value="mahasiswa" selected>Mahasiswa Magang</option>
+                        <option value="pembimbing">Pembimbing Magang</option>
+                    </select>
+                    <i class="fa-solid fa-id-badge input-icon"></i>
+                </div>
                 <div class="form-group">
                     <label for="reg-name">Nama Lengkap</label>
                     <input type="text" id="reg-name" required placeholder="Masukkan nama lengkap">

@@ -68,19 +68,20 @@
         <!-- 1. PERSETUJUAN PENDAFTARAN & ASSIGN PEMBIMBING -->
         <div id="persetujuan-mhs-page" class="main-page-content active">
             <div class="page-container">
-                <h2>Persetujuan Pendaftaran Mahasiswa</h2>
+                <h2>Persetujuan Pendaftaran Akun</h2>
                 <p style="color: var(--text-secondary); margin-top: -10px; margin-bottom: 20px;">
-                    Verifikasi pendaftaran mahasiswa baru dan tentukan pembimbing magangnya.
+                    Verifikasi pendaftaran mahasiswa maupun pembimbing baru sebelum akun dapat digunakan secara penuh.
                 </p>
                 <div class="table-wrapper">
                     <table id="persetujuan-table">
                         <thead>
                             <tr>
-                                <th>No</th>
-                                <th class="sortable" data-sort="nama_lengkap">Nama Mahasiswa</th>
-                                <th class="sortable" data-sort="universitas">Universitas</th>
-                                <th class="sortable" data-sort="status_akun">Status</th>                               
-                                <th>Aksi</th>
+                                <th style="width: 6%;">No</th>
+                                <th class="sortable" data-sort="nama_lengkap">Nama Pendaftar</th>
+                                <th class="sortable" data-sort="role" style="width: 14%;">Role</th>
+                                <th class="sortable" data-sort="universitas">Universitas / Email</th>
+                                <th class="sortable" data-sort="status_akun" style="width: 14%;">Status</th>                               
+                                <th style="width: 16%;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody></tbody>

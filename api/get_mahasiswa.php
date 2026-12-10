@@ -1,5 +1,4 @@
 <?php
-// File: api/get_mahasiswa.php
 session_start();
 header('Content-Type: application/json');
 include 'db_connect.php';
@@ -50,6 +49,13 @@ try {
         $user['laporanMagang'] = [];
         $user['kegiatanHarian'] = [];
         $user['dokumenPendukung'] = [];
+        $user['rekapKehadiran'] = [
+            'total_hari_kerja' => 0,
+            'hadir' => 0,
+            'izin' => 0,
+            'tanpa_keterangan' => 0,
+            'nilai_kehadiran' => 0
+        ];
         $mahasiswa_data[$user['id_user']] = $user;
     }
 
@@ -93,6 +99,72 @@ try {
             }
         }
     }
+
+    // Ambil data presensi, perizinan, dan presensi manual untuk hitung nilai kehadiran otomatis
+    $presensi_map = [];
+    $res_presensi = mysqli_query($conn, "SELECT id_user, tanggal FROM presensi WHERE id_user IN ($id_list)");
+    if ($res_presensi) {
+        while ($row = mysqli_fetch_assoc($res_presensi)) {
+            $presensi_map[$row['id_user']][$row['tanggal']] = true;
+        }
+    }
+
+    $izin_map = [];
+    $res_izin = mysqli_query($conn, "SELECT id_user, tanggal_izin, status_izin FROM perizinan WHERE id_user IN ($id_list)");
+    if ($res_izin) {
+        while ($row = mysqli_fetch_assoc($res_izin)) {
+            $izin_map[$row['id_user']][$row['tanggal_izin']] = strtolower(trim($row['status_izin']));
+        }
+    }
+
+    $manual_map = [];
+    $res_manual = mysqli_query($conn, "SELECT id_user, tanggal, status FROM presensi_manual WHERE id_user IN ($id_list)");
+    if ($res_manual) {
+        while ($row = mysqli_fetch_assoc($res_manual)) {
+            $manual_map[$row['id_user']][$row['tanggal']] = strtolower(trim($row['status']));
+        }
+    }
+
+    foreach ($mahasiswa_data as $uid => &$mhs) {
+        if (!empty($mhs['periode_mulai']) && !empty($mhs['periode_selesai'])) {
+            $start = new DateTime($mhs['periode_mulai']);
+            $end = new DateTime($mhs['periode_selesai']);
+            $end->modify('+1 day');
+            $date_range = new DatePeriod($start, new DateInterval('P1D'), $end);
+
+            $total_hari_kerja = 0;
+            $hadir = 0;
+            $izin = 0;
+            $tanpa_keterangan = 0;
+
+            foreach ($date_range as $date) {
+                if ($date->format('N') < 6) {
+                    $total_hari_kerja++;
+                    $tgl = $date->format('Y-m-d');
+
+                    if (($izin_map[$uid][$tgl] ?? '') === 'disetujui') {
+                        $izin++;
+                    } elseif (($manual_map[$uid][$tgl] ?? '') === 'disetujui' || isset($presensi_map[$uid][$tgl])) {
+                        $hadir++;
+                    } else {
+                        $tanpa_keterangan++;
+                    }
+                }
+            }
+
+            $poin = ($hadir + $izin) * 100;
+            $nilai_kehadiran = $total_hari_kerja > 0 ? round($poin / $total_hari_kerja, 2) : 0;
+
+            $mhs['rekapKehadiran'] = [
+                'total_hari_kerja' => $total_hari_kerja,
+                'hadir' => $hadir,
+                'izin' => $izin,
+                'tanpa_keterangan' => $tanpa_keterangan,
+                'nilai_kehadiran' => $nilai_kehadiran
+            ];
+        }
+    }
+    unset($mhs);
 
     $response['success'] = true;
     $response['data'] = array_values($mahasiswa_data);

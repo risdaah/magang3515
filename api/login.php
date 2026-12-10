@@ -23,7 +23,10 @@ if ($result && mysqli_num_rows($result) > 0) {
 
     if (password_verify($password, $user['password'])) {
         if (in_array($user['role'], ['admin', 'pembimbing']) && $user['status_akun'] !== 'Diterima') {
-            echo json_encode(['success' => false, 'message' => 'Akun Anda belum aktif atau dinonaktifkan. Hubungi Super Admin.']);
+            $pesan = $user['status_akun'] === 'Ditolak'
+                ? 'Pengajuan akun Anda ditolak oleh Admin.'
+                : 'Akun Anda masih menunggu persetujuan Admin.';
+            echo json_encode(['success' => false, 'message' => $pesan]);
             exit();
         }
 

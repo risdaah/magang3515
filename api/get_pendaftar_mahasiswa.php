@@ -1,5 +1,4 @@
 <?php
-// File: api/get_pendaftar_mahasiswa.php
 session_start();
 header('Content-Type: application/json');
 include 'db_connect.php';
@@ -22,6 +21,8 @@ try {
         SELECT 
             u.id_user, 
             u.nama_lengkap, 
+            u.email,
+            u.role,
             u.foto_profil, 
             u.status_akun,
             b.nim, 
@@ -37,8 +38,9 @@ try {
         LEFT JOIN 
             biodata_mahasiswa b ON u.id_user = b.id_user
         WHERE 
-            u.role = 'mahasiswa'
-        ORDER BY FIELD(u.status_akun, 'Diajukan', 'Diterima', 'Ditolak'), u.created_at DESC
+            u.role IN ('mahasiswa', 'pembimbing')
+            AND u.status_akun = 'Diajukan'
+        ORDER BY u.created_at DESC
     ";
     
     $result_users = mysqli_query($conn, $sql_users);

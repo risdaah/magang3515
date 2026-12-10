@@ -148,7 +148,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!tbody) return;
         tbody.innerHTML = '';
         if (!data || data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" class="no-records"><i class="fa-solid fa-user-tie"></i><p>Belum ada akun pembimbing yang dibuat.</p></td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="no-records"><i class="fa-solid fa-user-tie"></i><p>Belum ada akun pembimbing yang aktif.</p></td></tr>`;
             return;
         }
         data.forEach((p, idx) => {
@@ -285,7 +285,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function loadPersetujuanData() {
         const tableBody = document.querySelector('#persetujuan-table tbody');
-        tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Memuat data pendaftar...</td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Memuat data pendaftar...</td></tr>`;
         fetchJSON(`${BASE_PATH}api/get_pendaftar_mahasiswa.php`)
             .then(data => {
                 if (data.success) {
@@ -293,11 +293,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     renderPersetujuanTable(pendaftarData);
                     addSortFunctionality('persetujuan-table', pendaftarData, renderPersetujuanTable);
                 } else {
-                    tableBody.innerHTML = `<tr><td colspan="5" class="no-records"><p>${data.message}</p></td></tr>`;
+                    tableBody.innerHTML = `<tr><td colspan="6" class="no-records"><p>${data.message}</p></td></tr>`;
                 }
             })
             .catch(err => {
-                tableBody.innerHTML = `<tr><td colspan="5" class="no-records"><p>${err.message || 'Gagal memuat data.'}</p></td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="6" class="no-records"><p>${err.message || 'Gagal memuat data.'}</p></td></tr>`;
             });
     }
 
@@ -305,19 +305,26 @@ document.addEventListener('DOMContentLoaded', function() {
         const tableBody = document.querySelector('#persetujuan-table tbody');
         tableBody.innerHTML = '';
         if (!data || data.length === 0) {
-            tableBody.innerHTML = `<tr><td colspan="5" class="no-records"><i class="fa-solid fa-inbox"></i><p>Tidak ada pendaftar baru.</p></td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="6" class="no-records"><i class="fa-solid fa-inbox"></i><p>Tidak ada pendaftar baru.</p></td></tr>`;
             return;
         }
-        data.forEach((mhs, index) => {
+        data.forEach((pendaftar, index) => {
             const row = tableBody.insertRow();
-            const statusClass = (mhs.status_akun || 'diajukan').replace(/\s/g, '-').toLowerCase();
+            const statusClass = (pendaftar.status_akun || 'diajukan').replace(/\s/g, '-').toLowerCase();
+            const isPembimbing = pendaftar.role === 'pembimbing';
+            const roleLabel = isPembimbing ? 'Pembimbing' : 'Mahasiswa';
+            const infoKolom = isPembimbing
+                ? sanitizeHTML(pendaftar.email || '-')
+                : sanitizeHTML(pendaftar.universitas || 'Belum diisi');
+
             row.innerHTML = `
                 <td style="text-align:center;">${index + 1}</td>
-                <td>${sanitizeHTML(mhs.nama_lengkap) || 'Belum diisi'}</td>
-                <td>${sanitizeHTML(mhs.universitas) || 'Belum diisi'}</td>
-                <td style="text-align:center;"><span class="status ${statusClass}">${sanitizeHTML(mhs.status_akun) || 'Diajukan'}</span></td>
+                <td>${sanitizeHTML(pendaftar.nama_lengkap) || 'Belum diisi'}</td>
+                <td style="text-align:center;"><strong>${roleLabel}</strong></td>
+                <td>${infoKolom}</td>
+                <td style="text-align:center;"><span class="status ${statusClass}">${sanitizeHTML(pendaftar.status_akun) || 'Diajukan'}</span></td>
                 <td style="text-align:center;">
-                    <button type="button" class="btn-primary" style="padding: 6px 12px; font-size: 12px;" onclick="showPersetujuanDetailModal(${mhs.id_user})">
+                    <button type="button" class="btn-primary" style="padding: 6px 12px; font-size: 12px;" onclick="showPersetujuanDetailModal(${pendaftar.id_user})">
                         <i class="fa-solid fa-search"></i> Detail & Proses
                     </button>
                 </td>
@@ -326,19 +333,54 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     window.showPersetujuanDetailModal = function(id_user) {
-        const mhs = pendaftarData.find(p => p.id_user == id_user);
-        if (!mhs) return;
+        const pendaftar = pendaftarData.find(p => p.id_user == id_user);
+        if (!pendaftar) return;
         const modalContainer = document.getElementById('modal-container');
-        const fotoProfil = mhs.foto_profil ? `${BASE_PATH}${mhs.foto_profil}` : 'https://placehold.co/150x150/f0f0f0/cccccc?text=NO+IMAGE';
+        const fotoProfil = pendaftar.foto_profil ? `${BASE_PATH}${pendaftar.foto_profil}` : 'https://placehold.co/150x150/f0f0f0/cccccc?text=NO+IMAGE';
+
+        if (pendaftar.role === 'pembimbing') {
+            modalContainer.innerHTML = `
+                <div class="modal-content" style="max-width: 550px;">
+                    <div class="modal-header">
+                        <h2>Detail Calon Pembimbing Magang</h2>
+                        <span class="close-btn" onclick="closeModal()">&times;</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="page-container" style="margin-bottom: 0; padding: 15px;">
+                            <div class="profile-container">
+                                <div>
+                                    <img src="${fotoProfil}" alt="Foto Profil" style="width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-color);">
+                                </div>
+                                <div class="profile-biodata-grid" style="grid-template-columns: 1fr;">
+                                    <p><strong>Nama Lengkap:</strong> ${sanitizeHTML(pendaftar.nama_lengkap) || '-'}</p>
+                                    <p><strong>Email:</strong> ${sanitizeHTML(pendaftar.email) || '-'}</p>
+                                    <p><strong>Role Pendaftaran:</strong> Pembimbing Magang</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn-secondary" style="background-color: var(--danger-bg); color: var(--danger-color); border-color: var(--danger-color);" onclick="processApproval(${pendaftar.id_user}, 'Ditolak')">
+                            <i class="fa-solid fa-times"></i> Tolak Pendaftaran
+                        </button>
+                        <button type="button" class="btn-primary" onclick="processApproval(${pendaftar.id_user}, 'Diterima')">
+                            <i class="fa-solid fa-check"></i> Setujui Akun Pembimbing
+                        </button>
+                    </div>
+                </div>
+            `;
+            modalContainer.classList.add('show');
+            return;
+        }
 
         const pembimbingOptions = pembimbingList.length > 0
             ? `<option value="">-- Pilih Pembimbing Magang --</option>` + pembimbingList.map(p =>
-                `<option value="${p.id_user}" ${mhs.id_pembimbing == p.id_user ? 'selected' : ''}>${sanitizeHTML(p.nama_lengkap)} (${p.jumlah_mahasiswa} mhs)</option>`
+                `<option value="${p.id_user}" ${pendaftar.id_pembimbing == p.id_user ? 'selected' : ''}>${sanitizeHTML(p.nama_lengkap)} (${p.jumlah_mahasiswa} mhs)</option>`
               ).join('')
             : `<option value="">Belum ada akun pembimbing (buat di menu Kelola Pembimbing)</option>`;
 
-        const dokumenPendukungHTML = mhs.dokumenPendukung?.length > 0
-            ? mhs.dokumenPendukung.map((doc, i) => `
+        const dokumenPendukungHTML = pendaftar.dokumenPendukung?.length > 0
+            ? pendaftar.dokumenPendukung.map((doc, i) => `
                 <tr>
                     <td style="text-align:center;">${i + 1}</td>
                     <td>${sanitizeHTML(doc.nama_dokumen) || '-'}</td>
@@ -365,10 +407,10 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <img src="${fotoProfil}" alt="Foto Profil" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-color);">
                             </div>
                             <div class="profile-biodata-grid">
-                                <p><strong>Nama:</strong> ${sanitizeHTML(mhs.nama_lengkap) || '-'}</p>
-                                <p><strong>NIM:</strong> ${sanitizeHTML(mhs.nim) || '-'}</p>
-                                <p><strong>Universitas:</strong> ${sanitizeHTML(mhs.universitas) || '-'}</p>
-                                <p><strong>Semester:</strong> ${sanitizeHTML(mhs.semester) || '-'}</p>
+                                <p><strong>Nama:</strong> ${sanitizeHTML(pendaftar.nama_lengkap) || '-'}</p>
+                                <p><strong>NIM:</strong> ${sanitizeHTML(pendaftar.nim) || '-'}</p>
+                                <p><strong>Universitas:</strong> ${sanitizeHTML(pendaftar.universitas) || '-'}</p>
+                                <p><strong>Semester:</strong> ${sanitizeHTML(pendaftar.semester) || '-'}</p>
                             </div>
                         </div>
                     </div>
@@ -390,24 +432,24 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="profile-biodata-grid">
                            <div class="form-group">
                                 <label for="periode_mulai_input">Periode Mulai</label>
-                                <input type="date" id="periode_mulai_input" value="${mhs.periode_mulai || ''}">
+                                <input type="date" id="periode_mulai_input" value="${pendaftar.periode_mulai || ''}">
                            </div>
                            <div class="form-group">
                                 <label for="periode_selesai_input">Periode Selesai</label>
-                                <input type="date" id="periode_selesai_input" value="${mhs.periode_selesai || ''}">
+                                <input type="date" id="periode_selesai_input" value="${pendaftar.periode_selesai || ''}">
                            </div>
                         </div>
                         <div class="form-group">
                             <label for="feedback_admin_input">Feedback / Catatan untuk Mahasiswa (Opsional)</label>
-                            <textarea id="feedback_admin_input" placeholder="Contoh: Selamat bergabung, silakan berkoordinasi dengan pembimbing Anda.">${sanitizeHTML(mhs.feedback_admin || '')}</textarea>
+                            <textarea id="feedback_admin_input" placeholder="Contoh: Selamat bergabung, silakan berkoordinasi dengan pembimbing Anda.">${sanitizeHTML(pendaftar.feedback_admin || '')}</textarea>
                         </div>                      
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn-secondary" style="background-color: var(--danger-bg); color: var(--danger-color); border-color: var(--danger-color);" onclick="processApproval(${mhs.id_user}, 'Ditolak')">
+                    <button type="button" class="btn-secondary" style="background-color: var(--danger-bg); color: var(--danger-color); border-color: var(--danger-color);" onclick="processApproval(${pendaftar.id_user}, 'Ditolak')">
                         <i class="fa-solid fa-times"></i> Tolak Pendaftaran
                     </button>
-                    <button type="button" class="btn-primary" onclick="processApproval(${mhs.id_user}, 'Diterima')">
+                    <button type="button" class="btn-primary" onclick="processApproval(${pendaftar.id_user}, 'Diterima')">
                         <i class="fa-solid fa-check"></i> Setujui & Assign Pembimbing
                     </button>
                 </div>
@@ -423,6 +465,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     window.processApproval = function(id_user, status) {
+        const pendaftar = pendaftarData.find(p => p.id_user == id_user);
+        if (!pendaftar) return;
+
+        if (pendaftar.role === 'pembimbing') {
+            updateStatusAkun(id_user, status);
+            return;
+        }
+
         const periodeMulai = document.getElementById('periode_mulai_input').value;
         const periodeSelesai = document.getElementById('periode_selesai_input').value;
         const feedbackAdmin = document.getElementById('feedback_admin_input').value;
@@ -446,8 +496,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const confirmed = await showConfirmDialog({
             title: isApprove ? 'Setujui Pendaftaran?' : 'Tolak Pendaftaran?',
             text: isApprove
-                ? 'Mahasiswa akan diaktifkan dan ditugaskan ke pembimbing yang dipilih.'
-                : 'Pendaftaran calon mahasiswa ini akan ditolak.',
+                ? 'Akun pendaftar akan diaktifkan dan dapat langsung digunakan untuk login.'
+                : 'Pengajuan pendaftaran akun ini akan ditolak.',
             icon: isApprove ? 'question' : 'warning',
             confirmText: isApprove ? 'Ya, Setujui' : 'Ya, Tolak',
             confirmColor: isApprove ? '#10B981' : '#EF4444'

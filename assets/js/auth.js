@@ -47,7 +47,7 @@ function loginHandler() {
             icon: 'warning',
             title: 'Data Belum Lengkap',
             text: 'Email dan Password harus diisi!',
-            confirmButtonColor: '#E684A0'
+            confirmButtonColor: '#D65A7F'
         });
         return;
     }
@@ -79,7 +79,7 @@ function loginHandler() {
                     icon: 'error',
                     title: 'Login Gagal',
                     text: data.message,
-                    confirmButtonColor: '#E684A0'
+                    confirmButtonColor: '#D65A7F'
                 });
             }
         })
@@ -89,27 +89,29 @@ function loginHandler() {
                 icon: 'error',
                 title: 'Kesalahan Server',
                 text: 'Terjadi masalah saat mencoba login. Pastikan server berjalan dan struktur folder sudah benar.',
-                confirmButtonColor: '#E684A0'
+                confirmButtonColor: '#D65A7F'
             });
         });
 }
 
 function registerHandler() {
+    const regRole = document.getElementById('reg-role').value;
     const regName = document.getElementById('reg-name').value.trim();
     const regEmail = document.getElementById('reg-email').value.trim();
     const regPassword = document.getElementById('reg-password').value;
 
-    if (!regName || !regEmail || !regPassword) {
+    if (!regRole || !regName || !regEmail || !regPassword) {
         Swal.fire({
             icon: 'warning',
             title: 'Data Belum Lengkap',
             text: 'Semua kolom wajib diisi!',
-            confirmButtonColor: '#E684A0'
+            confirmButtonColor: '#D65A7F'
         });
         return;
     }
 
     const formData = new FormData();
+    formData.append('role', regRole);
     formData.append('nama_lengkap', regName);
     formData.append('email', regEmail);
     formData.append('password', regPassword);
@@ -125,8 +127,9 @@ function registerHandler() {
                 icon: 'success',
                 title: 'Pendaftaran Berhasil!',
                 text: data.message,
-                confirmButtonColor: '#E684A0'
+                confirmButtonColor: '#D65A7F'
             }).then(() => {
+                document.getElementById('reg-role').value = 'mahasiswa';
                 document.getElementById('reg-name').value = '';
                 document.getElementById('reg-email').value = '';
                 document.getElementById('reg-password').value = '';
@@ -137,7 +140,7 @@ function registerHandler() {
                 icon: 'error',
                 title: 'Pendaftaran Gagal',
                 text: data.message,
-                confirmButtonColor: '#E684A0'
+                confirmButtonColor: '#D65A7F'
             });
         }
     })
@@ -147,7 +150,7 @@ function registerHandler() {
             icon: 'error',
             title: 'Kesalahan Server',
             text: 'Terjadi masalah saat mendaftar. Pastikan server berjalan.',
-            confirmButtonColor: '#E684A0'
+            confirmButtonColor: '#D65A7F'
         });
     });
 }
