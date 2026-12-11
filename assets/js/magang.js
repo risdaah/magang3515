@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
     // const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515' : '';
-    const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515/' : '/'; 
+    const BASE_PATH = window.location.pathname.startsWith('/magang3515') ? '/magang3515' : ''; 
     const { isDiterimaDanSetuju, butuhKonfirmasi } = window.MAGANG_CONFIG || {
         isDiterimaDanSetuju: false,
         butuhKonfirmasi: false
