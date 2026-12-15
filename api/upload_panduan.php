@@ -10,13 +10,28 @@ if (!isset($_SESSION['id_user']) || ($_SESSION['role'] ?? '') !== 'admin') {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_FILES['panduan_pdf'])) {
     http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'File PDF tidak ditemukan.']);
+    echo json_encode([
+        'success' => false,
+        'message' => 'File PDF tidak ditemukan (cek post_max_size: ' . ini_get('post_max_size') . ').'
+    ]);
     exit;
 }
 
 $file = $_FILES['panduan_pdf'];
 if ($file['error'] !== UPLOAD_ERR_OK) {
-    echo json_encode(['success' => false, 'message' => 'Gagal mengunggah file ke server.']);
+    $errorMessages = [
+        UPLOAD_ERR_INI_SIZE   => 'Ukuran file melebihi batas server (upload_max_filesize: ' . ini_get('upload_max_filesize') . ').',
+        UPLOAD_ERR_FORM_SIZE  => 'Ukuran file melebihi batas formulir.',
+        UPLOAD_ERR_PARTIAL    => 'File hanya terunggah sebagian.',
+        UPLOAD_ERR_NO_FILE    => 'Tidak ada file yang dipilih.',
+        UPLOAD_ERR_NO_TMP_DIR => 'Folder sementara server tidak ditemukan.',
+        UPLOAD_ERR_CANT_WRITE => 'Gagal menulis file ke disk server.',
+        UPLOAD_ERR_EXTENSION  => 'Unggahan dihentikan oleh ekstensi PHP.',
+    ];
+    echo json_encode([
+        'success' => false,
+        'message' => $errorMessages[$file['error']] ?? 'Gagal mengunggah file (kode error: ' . $file['error'] . ').'
+    ]);
     exit;
 }
 
@@ -51,5 +66,6 @@ if (!move_uploaded_file($file['tmp_name'], $targetFile)) {
 echo json_encode([
     'success' => true,
     'message' => 'Panduan pengguna PDF berhasil diperbarui.',
+    'size_kb' => round(filesize($targetFile) / 1024, 1),
     'updated_at' => date('Y-m-d H:i:s')
 ]);
