@@ -6,6 +6,9 @@ RUN apt-get update && apt-get install -y libpng-dev zip unzip git curl \
     && docker-php-ext-install pdo_mysql mysqli bcmath gd \
     && rm -rf /var/lib/apt/lists/*
 
+# Increase PHP upload limits
+RUN printf "upload_max_filesize=20M\npost_max_size=25M\nmemory_limit=128M\n" > /usr/local/etc/php/conf.d/uploads.ini
+
 # Set environment variables
 ENV APACHE_RUN_USER www-data
 ENV APACHE_RUN_GROUP www-data

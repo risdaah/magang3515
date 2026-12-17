@@ -191,7 +191,7 @@
 
                 <form id="upload-panduan-form" enctype="multipart/form-data">
                     <div class="form-group">
-                        <label for="panduan-pdf-input">Pilih File PDF (Maksimal 2 MB)</label>
+                        <label for="panduan-pdf-input">Pilih File PDF (Maksimal 20 MB)</label>
                         <input type="file" id="panduan-pdf-input" name="panduan_pdf" accept="application/pdf,.pdf" required>
                     </div>
                     <button type="submit" class="btn-primary" id="upload-panduan-btn">
