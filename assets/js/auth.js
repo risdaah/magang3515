@@ -7,27 +7,30 @@ const togglePassword = document.getElementById('togglePassword');
 const passwordInput = document.getElementById('password');
 const formContainer = document.querySelector('.form-container');
 
-function switchForms() {
-    loginForm.classList.toggle('hide');
-    registerForm.classList.toggle('show');
+function showLogin() {
+    loginForm.classList.remove('hide');
+    registerForm.classList.remove('show');
+    requestAnimationFrame(() => {
+        formContainer.style.height = loginForm.offsetHeight + 'px';
+    });
+}
 
-    setTimeout(() => {
-        if (registerForm.classList.contains('show')) {
-            formContainer.style.height = registerForm.offsetHeight + 'px';
-        } else {
-            formContainer.style.height = loginForm.offsetHeight + 'px';
-        }
-    }, 50); 
+function showRegister() {
+    loginForm.classList.add('hide');
+    registerForm.classList.add('show');
+    requestAnimationFrame(() => {
+        formContainer.style.height = registerForm.offsetHeight + 'px';
+    });
 }
 
 showRegisterLink.addEventListener('click', (e) => {
     e.preventDefault();
-    switchForms();
+    showRegister();
 });
 
 showLoginLink.addEventListener('click', (e) => {
     e.preventDefault();
-    switchForms();
+    showLogin();
 });
 
 formContainer.style.height = loginForm.offsetHeight + 'px';
@@ -133,7 +136,8 @@ function registerHandler() {
                 document.getElementById('reg-name').value = '';
                 document.getElementById('reg-email').value = '';
                 document.getElementById('reg-password').value = '';
-                showLoginLink.click();
+                showLogin();
+                document.getElementById('email').focus();
             });
         } else {
             Swal.fire({
